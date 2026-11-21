@@ -1,6 +1,7 @@
 # ── Data files (too large for GitHub) ───────────────────────────────────────
-data/*.csv
 data/*.zip
+data/train.csv
+data/train_cleaned.csv
 data/*.rar
 data/*.parquet
 data/*.feather

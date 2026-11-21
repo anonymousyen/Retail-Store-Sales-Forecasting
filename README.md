@@ -16,7 +16,10 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 ---
 
 ## Project Workflow
+
+```
 Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► Preprocessing ─► ML Modeling
+```
 
 1. **`01 - Data Exploration.ipynb`**  
    Exploratory data analysis covering sales distributions, customer behavior, store types, assortments, and promotions.
@@ -32,7 +35,19 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
 ---
 
 ## Repository Structure
-Retail-Store-Sales-Forecasting/ ├── code/ │ ├── 01 - Data Exploration.ipynb │ ├── 02 - Data Cleaning & Feature Engineering.ipynb │ ├── 03 - Missing Values Handling.ipynb │ └── ... ├── data/ │ └── train_no_missing.csv # Latest processed dataset (tracked with Git LFS) ├── README.md └── .gitignore
+
+```
+Retail-Store-Sales-Forecasting/
+├── code/
+│   ├── 01 - Data Exploration.ipynb
+│   ├── 02 - Data Cleaning & Feature Engineering.ipynb
+│   ├── 03 - Missing Values Handling.ipynb
+│   └── ...
+├── data/
+│   └── train_no_missing.csv    # Latest processed dataset (tracked with Git LFS)
+├── README.md
+└── .gitignore
+```
 
 ---
 
