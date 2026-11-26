@@ -27,8 +27,8 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
    Drops closed store days and invalid records; engineers calendar features (`Quarter`, `IsWeekend`, `IsMonthStart`, `IsMonthEnd`) and calculates competition/promotion duration metrics (`CompetitionOpenMonths`, `Promo2OpenWeeks`).
 3. **`03 - Missing Values Handling.ipynb`**  
    Domain-specific imputation: median for skewed numericals (`CompetitionDistance`, `CompetitionOpenMonths`), mode for competitor dates, and explicit zero/None values for non-Promo2 stores.
-4. **`04 - Outliers Handling.ipynb`** *(upcoming)*  
-   Detection and treatment of anomalies in customer traffic and sales.
+4. **`04 - Outliers Handling.ipynb`**  
+   Fixes the invalid `1900` competitor opening year (`Store 815`) and checks IQR bounds on `Sales`, `Customers`, and `CompetitionDistance`, keeping genuine high-volume store days intact.
 5. **Preprocessing & Machine Learning**  
    Final column transformations, train/test splitting, fitting Linear Regression and Decision Tree models, and comparing performance using RMSE and MAE.
 
@@ -42,9 +42,10 @@ Retail-Store-Sales-Forecasting/
 │   ├── 01 - Data Exploration.ipynb
 │   ├── 02 - Data Cleaning & Feature Engineering.ipynb
 │   ├── 03 - Missing Values Handling.ipynb
+│   ├── 04 - Outliers Handling.ipynb
 │   └── ...
 ├── data/
-│   └── train_no_missing.csv    # Latest processed dataset (tracked with Git LFS)
+│   └── train_after_outliers.csv  # Latest processed dataset (tracked with Git LFS)
 ├── README.md
 └── .gitignore
 ```
