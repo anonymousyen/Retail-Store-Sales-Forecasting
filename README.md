@@ -18,7 +18,7 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 ## Project Workflow
 
 ```
-Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► Preprocessing ─► ML Modeling
+Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► Preprocessing ─► ML Modeling
 ```
 
 1. **`01 - Data Exploration.ipynb`**  
@@ -29,8 +29,10 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
    Domain-specific imputation: median for skewed numericals (`CompetitionDistance`, `CompetitionOpenMonths`), mode for competitor dates, and explicit zero/None values for non-Promo2 stores.
 4. **`04 - Outliers Handling.ipynb`**  
    Fixes the invalid `1900` competitor opening year (`Store 815`) and checks IQR bounds on `Sales`, `Customers`, and `CompetitionDistance`, keeping genuine high-volume store days intact.
-5. **Preprocessing & Machine Learning**  
-   Final column transformations, train/test splitting, fitting Linear Regression and Decision Tree models, and comparing performance using RMSE and MAE.
+5. **`05 - Numerical Feature Scaling.ipynb`**  
+   Applies `RobustScaler`, `MinMaxScaler`, and `StandardScaler` (fitted on the training period only) across 13 numerical features, keeping `Promo2` placeholders at `0`.
+6. **Remaining Preprocessing & Machine Learning**  
+   Feature transformations, categorical encoding, final pipeline assembly, fitting Linear Regression, Decision Tree, and Random Forest models, and comparing performance using RMSE and MAE.
 
 ---
 
@@ -43,9 +45,11 @@ Retail-Store-Sales-Forecasting/
 │   ├── 02 - Data Cleaning & Feature Engineering.ipynb
 │   ├── 03 - Missing Values Handling.ipynb
 │   ├── 04 - Outliers Handling.ipynb
+│   ├── 05 - Numerical Feature Scaling.ipynb
 │   └── ...
 ├── data/
-│   └── train_after_outliers.csv  # Latest processed dataset (tracked with Git LFS)
+│   ├── scalers.joblib            # Fitted scalers from NB05
+│   └── train_scaled.csv          # Latest processed dataset (tracked with Git LFS)
 ├── README.md
 └── .gitignore
 ```
