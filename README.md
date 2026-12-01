@@ -18,7 +18,7 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 ## Project Workflow
 
 ```
-Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► Preprocessing ─► ML Modeling
+Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 06 Transforms ─► 07 Encoding ─► ML Modeling
 ```
 
 1. **`01 - Data Exploration.ipynb`**  
@@ -31,8 +31,12 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
    Fixes the invalid `1900` competitor opening year (`Store 815`) and checks IQR bounds on `Sales`, `Customers`, and `CompetitionDistance`, keeping genuine high-volume store days intact.
 5. **`05 - Numerical Feature Scaling.ipynb`**  
    Applies `RobustScaler`, `MinMaxScaler`, and `StandardScaler` (fitted on the training period only) across 13 numerical features, keeping `Promo2` placeholders at `0`.
-6. **Remaining Preprocessing & Machine Learning**  
-   Feature transformations, categorical encoding, final pipeline assembly, fitting Linear Regression, Decision Tree, and Random Forest models, and comparing performance using RMSE and MAE.
+6. **`06 - Numerical Feature Transformations.ipynb`** *(upcoming)*  
+   Skewness transformations (`PowerTransformer` / `log1p`).
+7. **`07 - Categorical Features Handling.ipynb`**  
+   One-hot encodes `StoreType`, `Assortment`, `StateHoliday`, `PromoInterval`, and `DayOfWeek` (`22` binary columns) using `OneHotEncoder` fitted strictly before `2015-06-20`.
+8. **Full Pipeline & Machine Learning**  
+   Final pipeline assembly, fitting Linear Regression, Decision Tree, and Random Forest models, and comparing performance using RMSE and MAE.
 
 ---
 
@@ -46,10 +50,12 @@ Retail-Store-Sales-Forecasting/
 │   ├── 03 - Missing Values Handling.ipynb
 │   ├── 04 - Outliers Handling.ipynb
 │   ├── 05 - Numerical Feature Scaling.ipynb
+│   ├── 07 - Categorical Features Handling.ipynb
 │   └── ...
 ├── data/
-│   ├── scalers.joblib            # Fitted scalers from NB05
-│   └── train_scaled.csv          # Latest processed dataset (tracked with Git LFS)
+│   ├── categorical_encoder.joblib # Fitted OneHotEncoder from NB07
+│   ├── scalers.joblib             # Fitted scalers from NB05
+│   └── train_after_categorical.csv # Latest processed dataset (tracked with Git LFS)
 ├── README.md
 └── .gitignore
 ```

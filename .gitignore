@@ -4,6 +4,7 @@ data/train.csv
 data/train_cleaned.csv
 data/train_no_missing.csv
 data/train_after_outliers.csv
+data/train_scaled.csv
 data/*.rar
 data/*.parquet
 data/*.feather
