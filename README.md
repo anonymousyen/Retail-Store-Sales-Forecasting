@@ -18,7 +18,7 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 ## Project Workflow
 
 ```
-Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 06 Transforms ─► 07 Encoding ─► ML Modeling
+Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 07 Encoding ─► 06 Transforms ─► ML Modeling
 ```
 
 1. **`01 - Data Exploration.ipynb`**  
@@ -31,8 +31,8 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
    Fixes the invalid `1900` competitor opening year (`Store 815`) and checks IQR bounds on `Sales`, `Customers`, and `CompetitionDistance`, keeping genuine high-volume store days intact.
 5. **`05 - Numerical Feature Scaling.ipynb`**  
    Applies `RobustScaler`, `MinMaxScaler`, and `StandardScaler` (fitted on the training period only) across 13 numerical features, keeping `Promo2` placeholders at `0`.
-6. **`06 - Numerical Feature Transformations.ipynb`** *(upcoming)*  
-   Skewness transformations (`PowerTransformer` / `log1p`).
+6. **`06 - Numerical Feature Transformation.ipynb`**  
+   Applies Yeo-Johnson `PowerTransformer` (fitted on `Date < 2015-06-20` only) across the 5 skewed continuous features (`|skew| > 0.75`), bringing skewness close to zero without breaking on negative scaled values.
 7. **`07 - Categorical Features Handling.ipynb`**  
    One-hot encodes `StoreType`, `Assortment`, `StateHoliday`, `PromoInterval`, and `DayOfWeek` (`22` binary columns) using `OneHotEncoder` fitted strictly before `2015-06-20`.
 8. **Full Pipeline & Machine Learning**  
@@ -50,12 +50,14 @@ Retail-Store-Sales-Forecasting/
 │   ├── 03 - Missing Values Handling.ipynb
 │   ├── 04 - Outliers Handling.ipynb
 │   ├── 05 - Numerical Feature Scaling.ipynb
+│   ├── 06 - Numerical Feature Transformation.ipynb
 │   ├── 07 - Categorical Features Handling.ipynb
 │   └── ...
 ├── data/
 │   ├── categorical_encoder.joblib # Fitted OneHotEncoder from NB07
+│   ├── power_transformer.joblib   # Fitted PowerTransformer from NB06
 │   ├── scalers.joblib             # Fitted scalers from NB05
-│   └── train_after_categorical.csv # Latest processed dataset (tracked with Git LFS)
+│   └── train_transformed.csv      # Latest processed dataset (tracked with Git LFS)
 ├── README.md
 └── .gitignore
 ```
