@@ -12,13 +12,14 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 - **Core Models:** 
   - **Linear Regression** — baseline linear model evaluating direct feature relationships
   - **Decision Tree Regressor** — non-linear model capturing store interactions, promotions, and seasonality thresholds
+  - **Random Forest Regressor** — ensemble of decision trees reducing variance and improving forecast accuracy
 
 ---
 
 ## Project Workflow
 
 ```
-Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 07 Encoding ─► 06 Transforms ─► ML Modeling
+Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 07 Encoding ─► 06 Transforms ─► 08 Pipeline ─► ML Modeling
 ```
 
 1. **`01 - Data Exploration.ipynb`**  
@@ -35,8 +36,10 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
    Applies Yeo-Johnson `PowerTransformer` (fitted on `Date < 2015-06-20` only) across the 5 skewed continuous features (`|skew| > 0.75`), bringing skewness close to zero without breaking on negative scaled values.
 7. **`07 - Categorical Features Handling.ipynb`**  
    One-hot encodes `StoreType`, `Assortment`, `StateHoliday`, `PromoInterval`, and `DayOfWeek` (`22` binary columns) using `OneHotEncoder` fitted strictly before `2015-06-20`.
-8. **Full Pipeline & Machine Learning**  
-   Final pipeline assembly, fitting Linear Regression, Decision Tree, and Random Forest models, and comparing performance using RMSE and MAE.
+8. **`08 - Pipeline.ipynb`**  
+   Time-splits the transformed dataset (`Date < 2015-06-20`), replaces raw `Store` IDs with train-only scaled `StoreMeanSales`, drops `Date`/`Customers`, validates integrity, and exports `train_ready.csv` and `test_ready.csv`.
+9. **Machine Learning Modeling** *(next)*  
+   Fit and compare `LinearRegression`, `DecisionTreeRegressor`, and `RandomForestRegressor` on `train_ready.csv` / `test_ready.csv` using RMSE, MAE, and $R^2$.
 
 ---
 
@@ -52,12 +55,14 @@ Retail-Store-Sales-Forecasting/
 │   ├── 05 - Numerical Feature Scaling.ipynb
 │   ├── 06 - Numerical Feature Transformation.ipynb
 │   ├── 07 - Categorical Features Handling.ipynb
+│   ├── 08 - Pipeline.ipynb
 │   └── ...
 ├── data/
 │   ├── categorical_encoder.joblib # Fitted OneHotEncoder from NB07
 │   ├── power_transformer.joblib   # Fitted PowerTransformer from NB06
 │   ├── scalers.joblib             # Fitted scalers from NB05
-│   └── train_transformed.csv      # Latest processed dataset (tracked with Git LFS)
+│   ├── test_ready.csv             # Model-ready test split (tracked with Git LFS)
+│   └── train_ready.csv            # Model-ready train split (tracked with Git LFS)
 ├── README.md
 └── .gitignore
 ```

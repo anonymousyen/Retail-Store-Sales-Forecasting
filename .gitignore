@@ -6,6 +6,7 @@ data/train_no_missing.csv
 data/train_after_outliers.csv
 data/train_scaled.csv
 data/train_after_categorical.csv
+data/train_transformed.csv
 data/*.rar
 data/*.parquet
 data/*.feather
