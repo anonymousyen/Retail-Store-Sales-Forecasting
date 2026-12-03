@@ -22,24 +22,24 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values ─► 04 Outliers ─► 05 Scaling ─► 07 Encoding ─► 06 Transforms ─► 08 Pipeline ─► ML Modeling
 ```
 
-1. **`01 - Data Exploration.ipynb`**  
+1. **`code/01_data_exploration.py`**  
    Exploratory data analysis covering sales distributions, customer behavior, store types, assortments, and promotions.
-2. **`02 - Data Cleaning & Feature Engineering.ipynb`**  
+2. **`code/02_data_cleaning_feature_engineering.py`**  
    Drops closed store days and invalid records; engineers calendar features (`Quarter`, `IsWeekend`, `IsMonthStart`, `IsMonthEnd`) and calculates competition/promotion duration metrics (`CompetitionOpenMonths`, `Promo2OpenWeeks`).
-3. **`03 - Missing Values Handling.ipynb`**  
+3. **`code/03_missing_values_handling.py`**  
    Domain-specific imputation: median for skewed numericals (`CompetitionDistance`, `CompetitionOpenMonths`), mode for competitor dates, and explicit zero/None values for non-Promo2 stores.
-4. **`04 - Outliers Handling.ipynb`**  
+4. **`code/04_outliers_handling.py`**  
    Fixes the invalid `1900` competitor opening year (`Store 815`) and checks IQR bounds on `Sales`, `Customers`, and `CompetitionDistance`, keeping genuine high-volume store days intact.
-5. **`05 - Numerical Feature Scaling.ipynb`**  
+5. **`code/05_numerical_feature_scaling.py`**  
    Applies `RobustScaler`, `MinMaxScaler`, and `StandardScaler` (fitted on the training period only) across 13 numerical features, keeping `Promo2` placeholders at `0`.
-6. **`06 - Numerical Feature Transformation.ipynb`**  
+6. **`code/06_numerical_feature_transformation.py`**  
    Applies Yeo-Johnson `PowerTransformer` (fitted on `Date < 2015-06-20` only) across the 5 skewed continuous features (`|skew| > 0.75`), bringing skewness close to zero without breaking on negative scaled values.
-7. **`07 - Categorical Features Handling.ipynb`**  
+7. **`code/07_categorical_features_handling.py`**  
    One-hot encodes `StoreType`, `Assortment`, `StateHoliday`, `PromoInterval`, and `DayOfWeek` (`22` binary columns) using `OneHotEncoder` fitted strictly before `2015-06-20`.
-8. **`08 - Pipeline.ipynb`**  
+8. **`code/08_pipeline.py`**  
    Time-splits the transformed dataset (`Date < 2015-06-20`), replaces raw `Store` IDs with train-only scaled `StoreMeanSales`, drops `Date`/`Customers`, validates integrity, and exports `train_ready.csv` and `test_ready.csv`.
-9. **Machine Learning Modeling** *(next)*  
-   Fit and compare `LinearRegression`, `DecisionTreeRegressor`, and `RandomForestRegressor` on `train_ready.csv` / `test_ready.csv` using RMSE, MAE, and $R^2$.
+9. **`ML codes/random_forest.py`** *(plus Linear Regression & Decision Tree next)*  
+   Trains and evaluates `RandomForestRegressor` on `train_ready.csv` / `test_ready.csv` using RMSE, MAE, $R^2$, MAPE, RMSPE, and residual/feature-importance visualizations.
 
 ---
 
@@ -48,21 +48,24 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
 ```
 Retail-Store-Sales-Forecasting/
 ├── code/
-│   ├── 01 - Data Exploration.ipynb
-│   ├── 02 - Data Cleaning & Feature Engineering.ipynb
-│   ├── 03 - Missing Values Handling.ipynb
-│   ├── 04 - Outliers Handling.ipynb
-│   ├── 05 - Numerical Feature Scaling.ipynb
-│   ├── 06 - Numerical Feature Transformation.ipynb
-│   ├── 07 - Categorical Features Handling.ipynb
-│   ├── 08 - Pipeline.ipynb
-│   └── ...
+│   ├── 01_data_exploration.py
+│   ├── 02_data_cleaning_feature_engineering.py
+│   ├── 03_missing_values_handling.py
+│   ├── 04_outliers_handling.py
+│   ├── 05_numerical_feature_scaling.py
+│   ├── 06_numerical_feature_transformation.py
+│   ├── 07_categorical_features_handling.py
+│   └── 08_pipeline.py
+├── ML codes/
+│   └── random_forest.py
 ├── data/
-│   ├── categorical_encoder.joblib # Fitted OneHotEncoder from NB07
-│   ├── power_transformer.joblib   # Fitted PowerTransformer from NB06
-│   ├── scalers.joblib             # Fitted scalers from NB05
+│   ├── categorical_encoder.joblib # Fitted OneHotEncoder from step 07
+│   ├── power_transformer.joblib   # Fitted PowerTransformer from step 06
+│   ├── scalers.joblib             # Fitted scalers from step 05
 │   ├── test_ready.csv             # Model-ready test split (tracked with Git LFS)
 │   └── train_ready.csv            # Model-ready train split (tracked with Git LFS)
+├── models/
+├── reports/
 ├── README.md
 └── .gitignore
 ```
