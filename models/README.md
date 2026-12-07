@@ -4,4 +4,4 @@ Serialised model artefacts (`.pkl`, `.joblib`, etc.) will be saved here during t
 
 > [!NOTE]
 > Model files are excluded from version control via `.gitignore`.  
-> Re-run the training notebooks to regenerate them.
+> Re-run the training scripts in `ML codes/` to regenerate them.

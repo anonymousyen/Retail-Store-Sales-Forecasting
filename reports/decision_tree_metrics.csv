@@ -1,0 +1,3 @@
+Dataset,RMSE,MAE,R2,R2_pct,MAPE_pct,Accuracy_pct,RMSPE_pct,Within_20pct
+Train,1011.93,701.71,0.8939,89.39,10.99,89.01,22.63,86.92
+Test,1269.95,894.14,0.8272,82.72,13.95,86.05,20.45,78.87

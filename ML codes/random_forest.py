@@ -16,9 +16,35 @@ from sklearn.metrics import (
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 MODELS_DIR = ROOT_DIR / "models"
+REPORTS_DIR = ROOT_DIR / "reports"
+
+
+def eval_metrics(y_true, y_pred) -> dict:
+    """Compute regression and percentage accuracy metrics."""
+    y_arr = np.asarray(y_true, dtype=float)
+    p_arr = np.asarray(y_pred, dtype=float)
+    rmse = float(root_mean_squared_error(y_arr, p_arr))
+    mae = float(mean_absolute_error(y_arr, p_arr))
+    r2 = float(r2_score(y_arr, p_arr))
+    mape = float(mean_absolute_percentage_error(y_arr, p_arr) * 100)
+    rmspe = float(np.sqrt(np.mean(((y_arr - p_arr) / y_arr) ** 2)) * 100)
+    within_20 = float((np.abs(y_arr - p_arr) / y_arr <= 0.20).mean() * 100)
+    return {
+        "RMSE": round(rmse, 2),
+        "MAE": round(mae, 2),
+        "R2": round(r2, 4),
+        "R2_pct": round(r2 * 100, 2),
+        "MAPE_pct": round(mape, 2),
+        "Accuracy_pct": round(100.0 - mape, 2),
+        "RMSPE_pct": round(rmspe, 2),
+        "Within_20pct": round(within_20, 2),
+    }
 
 
 def main():
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
     # 1. Load model-ready train and test CSVs
     train_df = pd.read_csv(DATA_DIR / "train_ready.csv")
     test_df = pd.read_csv(DATA_DIR / "test_ready.csv")
@@ -39,27 +65,31 @@ def main():
     # 3. Evaluate on train and unseen test splits
     train_preds = rf.predict(X_train)
     test_preds = rf.predict(X_test)
+    train_scores = eval_metrics(y_train, train_preds)
+    test_scores = eval_metrics(y_test, test_preds)
 
-    train_rmse = root_mean_squared_error(y_train, train_preds)
-    train_r2 = r2_score(y_train, train_preds)
-    test_rmse = root_mean_squared_error(y_test, test_preds)
-    test_mae = mean_absolute_error(y_test, test_preds)
-    test_r2 = r2_score(y_test, test_preds)
+    comparison = pd.DataFrame([
+        {"Dataset": "Train", **train_scores},
+        {"Dataset": "Test", **test_scores},
+    ])
+    print("\nTrain vs Test Evaluation:")
+    print(comparison.to_string(index=False))
 
-    mape = mean_absolute_percentage_error(y_test, test_preds) * 100
-    rmspe = np.sqrt(np.mean(((y_test - test_preds) / y_test) ** 2)) * 100
-    within_20 = (np.abs(y_test - test_preds) / y_test <= 0.20).mean() * 100
+    # 4. Save model artifact, metrics, and feature importances
+    importances = pd.Series(rf.feature_importances_, index=X_train.columns).sort_values(ascending=False)
 
-    print(f"Train RMSE : {train_rmse:.2f} | R2: {train_r2:.4f} ({train_r2 * 100:.2f}%)")
-    print(f"Test  RMSE : {test_rmse:.2f} | MAE: {test_mae:.2f} | R2: {test_r2:.4f} ({test_r2 * 100:.2f}%)")
-    print(f"Test  MAPE : {mape:.2f}% | Accuracy (100 - MAPE): {100 - mape:.2f}%")
-    print(f"Test  RMSPE: {rmspe:.2f}% | Within +-20%: {within_20:.2f}%")
-
-    # 4. Save model artifact
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
     model_path = MODELS_DIR / "random_forest.joblib"
+    metrics_path = REPORTS_DIR / "random_forest_metrics.csv"
+    fi_path = REPORTS_DIR / "random_forest_feature_importance.csv"
+    fig_path = REPORTS_DIR / "random_forest_diagnostics.png"
+
     joblib.dump(rf, model_path, compress=3)
-    print(f"Saved model -> {model_path}")
+    comparison.to_csv(metrics_path, index=False)
+    importances.to_csv(fi_path, header=["importance"])
+
+    print(f"\nSaved model   -> {model_path}")
+    print(f"Saved metrics -> {metrics_path}")
+    print(f"Saved import. -> {fi_path}")
 
     # 5. Visualizations
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
@@ -69,7 +99,7 @@ def main():
     axes[0, 0].scatter(y_test.iloc[pos], test_preds[pos], alpha=0.25, s=12, color="steelblue")
     lim = [0, max(y_test.max(), test_preds.max())]
     axes[0, 0].plot(lim, lim, "r--", lw=1.5, label="Perfect prediction")
-    axes[0, 0].set_title("Actual vs. Predicted Sales (Test Sample)")
+    axes[0, 0].set_title(f"Actual vs. Predicted Sales (Test R² = {test_scores['R2_pct']:.2f}%)")
     axes[0, 0].set_xlabel("Actual Sales (€)")
     axes[0, 0].set_ylabel("Predicted Sales (€)")
     axes[0, 0].legend()
@@ -81,8 +111,7 @@ def main():
     axes[0, 1].set_xlabel("Predicted - Actual (€)")
     axes[0, 1].set_ylabel("Count")
 
-    importances = pd.Series(rf.feature_importances_, index=X_train.columns).nlargest(12)
-    importances.sort_values().plot(kind="barh", ax=axes[1, 0], color="darkorange")
+    importances.head(12).sort_values().plot(kind="barh", ax=axes[1, 0], color="darkorange")
     axes[1, 0].set_title("Top 12 Feature Importances (Random Forest)")
     axes[1, 0].set_xlabel("Importance")
 
@@ -95,7 +124,9 @@ def main():
     axes[1, 1].legend()
 
     plt.tight_layout()
-    plt.show()
+    plt.savefig(fig_path, dpi=140)
+    plt.close(fig)
+    print(f"Saved plots   -> {fig_path}")
 
 
 if __name__ == "__main__":

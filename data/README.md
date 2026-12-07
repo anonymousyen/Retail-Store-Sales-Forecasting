@@ -4,7 +4,7 @@ The dataset used in this project is the **Rossmann Store Sales** dataset from Ka
 
 **Download it here:** https://www.kaggle.com/competitions/rossmann-store-sales/data
 
-Place `train.csv` in this folder before running any notebook. The file is excluded from version control (it's ~70 MB).
+Place `train.csv` in this folder before running the preprocessing scripts (`code/`). The file is excluded from version control (~70 MB).
 
 ## Columns
 
