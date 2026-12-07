@@ -1,7 +1,6 @@
-"""Linear Regression (OLS + Regularization + Interactions) for Rossmann Store Sales Forecasting."""
+"""09 - Rossmann Store Sales Prediction: Linear Regression (faithful conversion of original notebook)."""
 
 from pathlib import Path
-import time
 
 import joblib
 import matplotlib.pyplot as plt
@@ -15,232 +14,196 @@ from sklearn.metrics import (
     r2_score,
 )
 
-RANDOM_STATE = 42
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 MODELS_DIR = ROOT_DIR / "models"
 REPORTS_DIR = ROOT_DIR / "reports"
 
-# Drop one reference category per one-hot group plus exact linear combinations
-# (IsWeekend = DayOfWeek_6 + DayOfWeek_7; IsStateHoliday = 1 - StateHoliday_0; Promo2 = 1 - PromoInterval_None)
-# so OLS weights are uniquely identifiable without changing predictions.
-REDUNDANT_BASE_COLS = (
-    "StoreType_a",
-    "Assortment_a",
-    "StateHoliday_0",
-    "PromoInterval_None",
-    "DayOfWeek_1",
-    "IsWeekend",
-    "IsStateHoliday",
-    "Promo2",
-)
+pd.set_option("display.max_columns", 50)
+plt.rcParams["figure.figsize"] = (7, 4)
 
 
-def prepare_full_rank_base(df: pd.DataFrame) -> pd.DataFrame:
-    """Drop redundant OHE reference columns and exact linear combinations."""
-    cols_to_drop = [c for c in REDUNDANT_BASE_COLS if c in df.columns]
-    return df.drop(columns=cols_to_drop).copy()
-
-
-def build_interaction_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build full-rank interaction features capturing promo/weekday/store heterogeneity."""
-    out = prepare_full_rank_base(df)
-
-    # Non-reference weekday and store-type indicators (references: DayOfWeek_1, StoreType_a)
-    dow_cols = sorted(c for c in out.columns if c.startswith("DayOfWeek_"))
-    stype_cols = sorted(c for c in out.columns if c.startswith("StoreType_"))
-
-    for col in dow_cols:
-        promo_dow = df["Promo"] * df[col]
-        # Rossmann promotions do not run on weekends (DayOfWeek 6/7); skip all-zero columns
-        if promo_dow.any():
-            out[f"Promo_x_{col}"] = promo_dow
-        out[f"StoreMeanSales_x_{col}"] = df["StoreMeanSales"] * df[col]
-
-    for col in stype_cols:
-        promo_stype = df["Promo"] * df[col]
-        if promo_stype.any():
-            out[f"Promo_x_{col}"] = promo_stype
-
-    out["StoreMeanSales_x_Promo"] = df["StoreMeanSales"] * df["Promo"]
-    if "IsStateHoliday" in df.columns:
-        out["StoreMeanSales_x_IsStateHoliday"] = df["StoreMeanSales"] * df["IsStateHoliday"]
-    return out
-
-
-def eval_metrics(y_true, y_pred) -> dict:
-    """Compute regression and percentage accuracy metrics with non-negative sales clipping."""
-    y_arr = np.asarray(y_true, dtype=float)
-    p_arr = np.clip(np.asarray(y_pred, dtype=float), 0.0, None)
-    rmse = float(np.sqrt(mean_squared_error(y_arr, p_arr)))
-    mae = float(mean_absolute_error(y_arr, p_arr))
-    r2 = float(r2_score(y_arr, p_arr))
-    mape = float(mean_absolute_percentage_error(y_arr, p_arr) * 100)
-    rmspe = float(np.sqrt(np.mean(((y_arr - p_arr) / y_arr) ** 2)) * 100)
-    within_20 = float((np.abs(y_arr - p_arr) / y_arr <= 0.20).mean() * 100)
+def evaluate(y_true, y_pred):
+    """Evaluate regression predictions (clipped >= 0) with standard & percentage metrics."""
+    y_pred = np.clip(y_pred, 0, None)  # sales cannot be negative
+    rmse = mean_squared_error(y_true, y_pred) ** 0.5
+    mae = mean_absolute_error(y_true, y_pred)
+    r2 = r2_score(y_true, y_pred)
+    mape = mean_absolute_percentage_error(y_true, y_pred) * 100
+    rmspe = np.sqrt(np.mean(((y_true - y_pred) / y_true) ** 2)) * 100
+    within_20 = (np.abs(y_true - y_pred) / y_true <= 0.20).mean() * 100
     return {
-        "RMSE": round(rmse, 2),
-        "MAE": round(mae, 2),
-        "R2": round(r2, 4),
-        "R2_pct": round(r2 * 100, 2),
-        "MAPE_pct": round(mape, 2),
-        "Accuracy_pct": round(100.0 - mape, 2),
-        "RMSPE_pct": round(rmspe, 2),
-        "Within_20pct": round(within_20, 2),
+        "RMSE": round(float(rmse), 3),
+        "MAE": round(float(mae), 3),
+        "R2": round(float(r2), 4),
+        "R2_pct": round(float(r2 * 100), 2),
+        "MAPE_pct": round(float(mape), 2),
+        "Accuracy_pct": round(float(100.0 - mape), 2),
+        "RMSPE_pct": round(float(rmspe), 2),
+        "Within_20pct": round(float(within_20), 2),
     }
 
 
-def evaluate_fit(
-    label: str,
-    estimator,
-    X_train: pd.DataFrame,
-    y_train: pd.Series,
-    X_test: pd.DataFrame,
-    y_test: pd.Series,
-) -> tuple[dict, np.ndarray, np.ndarray]:
-    """Fit an estimator and evaluate both Train and Test splits."""
-    t0 = time.time()
-    estimator.fit(X_train, y_train)
-    elapsed = time.time() - t0
-    pred_train = np.clip(estimator.predict(X_train), 0.0, None)
-    pred_test = np.clip(estimator.predict(X_test), 0.0, None)
-    train_scores = {"Model": label, "Split": "Train", "FitSec": round(elapsed, 2), **eval_metrics(y_train, pred_train)}
-    test_scores = {"Model": label, "Split": "Test", "FitSec": round(elapsed, 2), **eval_metrics(y_test, pred_test)}
-    return {"train": train_scores, "test": test_scores}, pred_train, pred_test
-
-
-def save_diagnostics(
-    y_test: pd.Series,
-    pred_test: np.ndarray,
-    coefs: pd.Series,
-    test_comparison: pd.DataFrame,
-    out_path: Path,
-) -> None:
-    """Create and save a 2x2 diagnostic figure (predictions, residuals, coefs, model comparison)."""
-    fig, axes = plt.subplots(2, 2, figsize=(15, 11))
-
-    # 1. Actual vs Predicted (clipped test sample)
-    sample_n = min(5000, len(y_test))
-    sample_idx = np.random.default_rng(RANDOM_STATE).choice(len(y_test), size=sample_n, replace=False)
-    axes[0, 0].scatter(y_test.iloc[sample_idx], pred_test[sample_idx], s=8, alpha=0.3, color="#2563EB")
-    lims = [0, max(y_test.max(), pred_test.max())]
-    axes[0, 0].plot(lims, lims, "r--", lw=1.5, label="Perfect prediction")
-    axes[0, 0].set_title("Actual vs Predicted Sales (OLS + Interactions)")
-    axes[0, 0].set_xlabel("Actual Sales (€)")
-    axes[0, 0].set_ylabel("Predicted Sales (€)")
-    axes[0, 0].legend()
-
-    # 2. Clipped residual distribution (consistent with evaluated predictions)
-    residuals = y_test.to_numpy(dtype=float) - pred_test
-    axes[0, 1].hist(residuals, bins=60, range=(-6000, 6000), color="#0EA5E9", edgecolor="white")
-    axes[0, 1].axvline(0, color="red", linestyle="--", lw=1.5)
-    axes[0, 1].set_title(f"Test Residual Distribution (Mean: {residuals.mean():.1f}€)")
-    axes[0, 1].set_xlabel("Actual - Clipped Predicted Sales (€)")
-    axes[0, 1].set_ylabel("Count")
-
-    # 3. Top 15 identifiable coefficients from full-rank interaction OLS
-    top_coefs = coefs.head(15).iloc[::-1]
-    colors = ["#16A34A" if v > 0 else "#DC2626" for v in top_coefs.values]
-    axes[1, 0].barh(top_coefs.index, top_coefs.values, color=colors)
-    axes[1, 0].axvline(0, color="#64748B", lw=0.8)
-    axes[1, 0].set_title("Top 15 Coefficients (Full-Rank Interaction OLS)")
-    axes[1, 0].set_xlabel("Coefficient Magnitude")
-
-    # 4. Test RMSE across candidate models
-    plot_df = test_comparison.sort_values("RMSE", ascending=False)
-    axes[1, 1].barh(plot_df["Model"], plot_df["RMSE"], color="#7C3AED")
-    axes[1, 1].set_title("Test RMSE Comparison (Lower is Better)")
-    axes[1, 1].set_xlabel("Test RMSE (€)")
-
-    plt.tight_layout()
-    plt.savefig(out_path, dpi=140)
-    plt.close(fig)
+def add_interactions(df):
+    """Create interaction features between Promo / StoreMeanSales and calendar or store groups."""
+    df = df.copy()
+    dow = [c for c in df.columns if c.startswith("DayOfWeek_")]
+    stype = [c for c in df.columns if c.startswith("StoreType_")]
+    for c in dow:
+        df[f"Promo_x_{c}"] = df["Promo"] * df[c]
+        df[f"StoreMeanSales_x_{c}"] = df["StoreMeanSales"] * df[c]
+    for c in stype:
+        df[f"Promo_x_{c}"] = df["Promo"] * df[c]
+    for c in ["Promo", "IsWeekend", "IsStateHoliday"]:
+        df[f"StoreMeanSales_x_{c}"] = df["StoreMeanSales"] * df[c]
+    return df
 
 
 def main():
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Load model-ready datasets (StoreMeanSales already computed on Train split only in 08_pipeline.py)
-    train_df = pd.read_csv(DATA_DIR / "train_ready.csv")
-    test_df = pd.read_csv(DATA_DIR / "test_ready.csv")
+    # 1. Setup and loading the data (local repo paths replacing Colab drive mount)
+    train_ready = pd.read_csv(DATA_DIR / "train_ready.csv")
+    test_ready = pd.read_csv(DATA_DIR / "test_ready.csv")
 
-    X_train_raw, y_train = train_df.drop(columns=["Sales"]), train_df["Sales"]
-    X_test_raw, y_test = test_df.drop(columns=["Sales"]), test_df["Sales"]
-    print(f"Loaded Train: {X_train_raw.shape} | Test: {X_test_raw.shape}")
+    X_train, y_train = train_ready.drop(columns=["Sales"]), train_ready["Sales"]
+    X_test, y_test = test_ready.drop(columns=["Sales"]), test_ready["Sales"]
+    print("Train:", X_train.shape, "| Test:", X_test.shape)
 
-    assert list(X_train_raw.columns) == list(X_test_raw.columns), "Train/Test columns do not match."
-    assert X_train_raw.isna().sum().sum() == 0 and X_test_raw.isna().sum().sum() == 0, "Missing feature values found."
-    assert X_train_raw.select_dtypes(exclude="number").empty, "Non-numeric feature columns found."
+    # 2. Quick data check
+    print("Missing values (train):", int(X_train.isna().sum().sum()))
+    print("Missing values (test): ", int(X_test.isna().sum().sum()))
+    print("Same columns in train and test:", list(X_train.columns) == list(X_test.columns))
+    print("Non-numeric columns:", list(X_train.select_dtypes(exclude="number").columns))
+    print(y_train.describe().round(1))
 
-    # 2. Full-rank base & interaction feature matrices
-    X_train_base = prepare_full_rank_base(X_train_raw)
-    X_test_base = prepare_full_rank_base(X_test_raw)
-    X_train_int = build_interaction_features(X_train_raw)
-    X_test_int = build_interaction_features(X_test_raw)
-    print(f"Feature progression: Raw {X_train_raw.shape[1]} -> Full-Rank Base {X_train_base.shape[1]} -> Full-Rank Interactions {X_train_int.shape[1]}")
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.5))
+    y_train.hist(bins=60, ax=ax[0])
+    ax[0].set_title("Distribution of Sales (train)")
+    y_test.hist(bins=60, ax=ax[1], color="tab:orange")
+    ax[1].set_title("Distribution of Sales (test)")
+    plt.tight_layout()
+    plt.savefig(REPORTS_DIR / "linear_regression_sales_dist.png", dpi=140)
+    plt.close(fig)
 
-    all_rows = []
+    # 3. Baseline model
+    results = {}
+    results["Baseline (mean)"] = evaluate(y_test, np.full(len(y_test), y_train.mean()))
+    print("\nBaseline:")
+    print(pd.DataFrame(results).T.to_string())
 
-    # 3. Mean baseline (zero-learning reference)
-    mean_pred = np.full(len(y_test), y_train.mean())
-    all_rows.append({"Model": "Baseline (Train Mean)", "Split": "Test", "FitSec": 0.0, **eval_metrics(y_test, mean_pred)})
+    # 4. Linear Regression
+    lr = LinearRegression()
+    lr.fit(X_train, y_train)
 
-    # 4. Base OLS + Regularization sweep
-    base_candidates = [
-        ("Linear Regression (Base OLS)", LinearRegression()),
-        ("Ridge (Base, alpha=1)", Ridge(alpha=1.0)),
-        ("Ridge (Base, alpha=10)", Ridge(alpha=10.0)),
-        ("Lasso (Base, alpha=1)", Lasso(alpha=1.0, max_iter=5000)),
-    ]
-    for name, est in base_candidates:
-        scores, _, _ = evaluate_fit(name, est, X_train_base, y_train, X_test_base, y_test)
-        all_rows.extend([scores["train"], scores["test"]])
+    pred_train = lr.predict(X_train)
+    pred_test = lr.predict(X_test)
 
-    # 5. Interaction OLS + Regularization check (evaluated on BOTH Train and Test)
-    lr_int = LinearRegression()
-    int_candidates = [
-        ("Linear Regression + Interactions", lr_int),
-        ("Ridge + Interactions (alpha=1)", Ridge(alpha=1.0)),
-        ("Ridge + Interactions (alpha=10)", Ridge(alpha=10.0)),
-        ("Lasso + Interactions (alpha=1)", Lasso(alpha=1.0, max_iter=5000)),
-    ]
-    pred_test_best = None
-    for name, est in int_candidates:
-        scores, _, pred_te = evaluate_fit(name, est, X_train_int, y_train, X_test_int, y_test)
-        all_rows.extend([scores["train"], scores["test"]])
-        if est is lr_int:
-            pred_test_best = pred_te
+    # 5. Evaluation
+    results["Linear Regression"] = evaluate(y_test, pred_test)
 
-    metrics_df = pd.DataFrame(all_rows)
-    test_summary = metrics_df[metrics_df["Split"] == "Test"].drop(columns=["Split"]).reset_index(drop=True)
-    int_train_test = metrics_df[metrics_df["Model"] == "Linear Regression + Interactions"].reset_index(drop=True)
+    comparison = pd.DataFrame({
+        "Train": evaluate(y_train, pred_train),
+        "Test": evaluate(y_test, pred_test),
+    }).T
+    print("\nLinear Regression (Train vs Test):")
+    print(comparison.to_string())
+    print("\nRunning Comparison:")
+    print(pd.DataFrame(results).T.to_string())
 
-    print("\nTest Set Model Comparison:")
-    print(test_summary.to_string(index=False))
+    # Clipped predictions used consistently in both scatter and residual plots
+    pred_test_clipped = np.clip(pred_test, 0, None)
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
+    idx = np.random.RandomState(42).choice(len(y_test), 5000, replace=False)
+    ax[0].scatter(y_test.iloc[idx], pred_test_clipped[idx], s=4, alpha=0.4)
+    lims = [0, y_test.max()]
+    ax[0].plot(lims, lims, "r--", label="Perfect prediction")
+    ax[0].set_xlabel("Actual Sales")
+    ax[0].set_ylabel("Predicted Sales")
+    ax[0].set_title("Actual vs Predicted (test)")
+    ax[0].legend()
 
-    print("\nFinal Model (OLS + Interactions) Train vs Test:")
-    print(int_train_test.to_string(index=False))
+    residuals = y_test - pred_test_clipped
+    ax[1].hist(residuals, bins=60)
+    ax[1].axvline(0, color="r", linestyle="--")
+    ax[1].set_xlabel("Residual (actual - clipped predicted)")
+    ax[1].set_title("Residual distribution (test)")
 
-    # 6. Export coefficients, metrics, model, and diagnostic figure
-    coefs = pd.Series(lr_int.coef_, index=X_train_int.columns).sort_values(key=abs, ascending=False)
-    print("\nTop 10 Coefficients (Full-Rank OLS + Interactions):")
-    print(coefs.head(10).round(2))
+    plt.tight_layout()
+    plt.savefig(REPORTS_DIR / "linear_regression_diagnostics.png", dpi=140)
+    plt.close(fig)
 
+    # 6. Interpreting the coefficients
+    coefs = pd.Series(lr.coef_, index=X_train.columns).sort_values(key=abs, ascending=False)
+    top = coefs.head(15)[::-1]
+
+    fig = plt.figure(figsize=(7, 5))
+    plt.barh(top.index, top.values, color=["tab:green" if v > 0 else "tab:red" for v in top.values])
+    plt.title("Top 15 coefficients (Linear Regression)")
+    plt.xlabel("Coefficient")
+    plt.tight_layout()
+    plt.savefig(REPORTS_DIR / "linear_regression_top_coefficients.png", dpi=140)
+    plt.close(fig)
+
+    # 7. Regularization (Ridge and Lasso)
+    reg_rows = []
+    for name, Model, alphas in [
+        ("Ridge", Ridge, [0.1, 1, 10, 100, 1000]),
+        ("Lasso", Lasso, [0.1, 1, 10]),
+    ]:
+        for a in alphas:
+            m = Model(alpha=a, **({"max_iter": 5000} if name == "Lasso" else {})).fit(X_train, y_train)
+            reg_rows.append({"Model": f"{name} (alpha={a})", **evaluate(y_test, m.predict(X_test))})
+
+    reg_df = pd.DataFrame(reg_rows).set_index("Model")
+    print("\nRegularization Sweep (Ridge & Lasso on base features):")
+    print(reg_df.to_string())
+
+    # 8. Improving the model with interaction features
+    X_train_int = add_interactions(X_train)
+    X_test_int = add_interactions(X_test)
+    print(f"\nFeatures: {X_train.shape[1]} -> {X_train_int.shape[1]}")
+
+    lr_int = LinearRegression().fit(X_train_int, y_train)
+    pred_train_int = lr_int.predict(X_train_int)
+    pred_test_int = lr_int.predict(X_test_int)
+
+    int_comparison = pd.DataFrame({
+        "Train": evaluate(y_train, pred_train_int),
+        "Test": evaluate(y_test, pred_test_int),
+    }).T
+    print("\nLinear Regression + interactions (Train vs Test):")
+    print(int_comparison.to_string())
+
+    results["Linear Regression + interactions"] = evaluate(y_test, pred_test_int)
+
+    # 9. Final comparison and conclusions
+    # Note: StoreMeanSales was computed from train data only inside 08_pipeline.py (no target leakage).
+    final = pd.DataFrame(results).T
+    print("\nFinal Model Comparison (Test Set):")
+    print(final.to_string())
+
+    ax = final[["RMSE", "MAE"]].plot(kind="bar", figsize=(8, 4), rot=15)
+    ax.set_title("Test error by model (lower is better)")
+    ax.set_ylabel("Error (Sales units)")
+    plt.tight_layout()
+    plt.savefig(REPORTS_DIR / "linear_regression_comparison.png", dpi=140)
+    plt.close(ax.get_figure())
+
+    # Save model & CSV outputs for repo parity
+    int_coefs = pd.Series(lr_int.coef_, index=X_train_int.columns).sort_values(key=abs, ascending=False)
     model_path = MODELS_DIR / "linear_regression.joblib"
     metrics_path = REPORTS_DIR / "linear_regression_metrics.csv"
     coefs_path = REPORTS_DIR / "linear_regression_coefficients.csv"
-    fig_path = REPORTS_DIR / "linear_regression_diagnostics.png"
 
     joblib.dump(lr_int, model_path, compress=3)
-    metrics_df.to_csv(metrics_path, index=False)
-    coefs.to_csv(coefs_path, header=["coefficient"])
-    save_diagnostics(y_test, pred_test_best, coefs, test_summary, fig_path)
+    final.reset_index(names="Model").to_csv(metrics_path, index=False)
+    int_coefs.to_csv(coefs_path, header=["coefficient"])
 
-    print(f"\nSaved model       -> {model_path}")
-    print(f"Saved metrics     -> {metrics_path}")
-    print(f"Saved coefs       -> {coefs_path}")
-    print(f"Saved diagnostics -> {fig_path}")
+    print(f"\nSaved model   -> {model_path}")
+    print(f"Saved metrics -> {metrics_path}")
+    print(f"Saved coefs   -> {coefs_path}")
 
 
 if __name__ == "__main__":

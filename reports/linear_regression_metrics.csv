@@ -1,18 +1,4 @@
-Model,Split,FitSec,RMSE,MAE,R2,R2_pct,MAPE_pct,Accuracy_pct,RMSPE_pct,Within_20pct
-Baseline (Train Mean),Test,0.0,3054.77,2252.96,-0.0001,-0.01,38.55,61.45,58.29,37.85
-Linear Regression (Base OLS),Train,1.14,1468.97,1046.85,0.7764,77.64,16.86,83.14,31.49,70.61
-Linear Regression (Base OLS),Test,1.14,1352.8,980.6,0.8039,80.39,16.2,83.8,24.52,73.33
-"Ridge (Base, alpha=1)",Train,0.32,1468.97,1046.85,0.7764,77.64,16.86,83.14,31.49,70.61
-"Ridge (Base, alpha=1)",Test,0.32,1352.81,980.6,0.8039,80.39,16.2,83.8,24.52,73.33
-"Ridge (Base, alpha=10)",Train,0.32,1468.97,1046.83,0.7764,77.64,16.86,83.14,31.49,70.61
-"Ridge (Base, alpha=10)",Test,0.32,1352.85,980.64,0.8039,80.39,16.2,83.8,24.52,73.34
-"Lasso (Base, alpha=1)",Train,2.42,1469.67,1045.77,0.7761,77.61,16.84,83.16,31.59,70.74
-"Lasso (Base, alpha=1)",Test,2.42,1356.85,983.63,0.8027,80.27,16.28,83.72,24.76,73.27
-Linear Regression + Interactions,Train,2.0,1393.68,964.86,0.7987,79.87,15.37,84.63,30.23,75.37
-Linear Regression + Interactions,Test,2.0,1258.34,898.08,0.8303,83.03,14.95,85.05,23.22,77.02
-Ridge + Interactions (alpha=1),Train,0.47,1393.68,964.86,0.7987,79.87,15.37,84.63,30.23,75.37
-Ridge + Interactions (alpha=1),Test,0.47,1258.34,898.08,0.8303,83.03,14.95,85.05,23.22,77.02
-Ridge + Interactions (alpha=10),Train,0.44,1393.68,964.85,0.7987,79.87,15.37,84.63,30.23,75.37
-Ridge + Interactions (alpha=10),Test,0.44,1258.39,898.1,0.8303,83.03,14.95,85.05,23.22,77.03
-Lasso + Interactions (alpha=1),Train,3.27,1395.1,963.9,0.7983,79.83,15.37,84.63,30.45,75.52
-Lasso + Interactions (alpha=1),Test,3.27,1263.34,901.18,0.829,82.9,15.04,84.96,23.56,76.98
+Model,RMSE,MAE,R2,R2_pct,MAPE_pct,Accuracy_pct,RMSPE_pct,Within_20pct
+Baseline (mean),3054.768,2252.96,-0.0001,-0.01,38.55,61.45,58.29,37.85
+Linear Regression,1352.8,980.599,0.8039,80.39,16.2,83.8,24.52,73.33
+Linear Regression + interactions,1258.34,898.076,0.8303,83.03,14.95,85.05,23.22,77.02

@@ -12,7 +12,7 @@ A structured, end-to-end machine learning project to forecast daily retail sales
 - **Split Strategy:** Chronological time split (`Date < 2015-06-20`) — **`804,056`** training rows vs. **`40,282`** future 42-day holdout test rows
 - **Target Variable:** `Sales` (continuous daily store revenue in `€`)
 - **Models Evaluated:**
-  - **Linear Regression + Interactions** (`ML codes/linear_regression.py`) — full-rank OLS (`51` features), Ridge/Lasso sweeps, and domain interaction terms
+  - **Linear Regression + Interactions** (`ML codes/linear_regression.py`) — OLS baseline (`44` features), `Ridge`/`Lasso` sweeps, and `65`-feature interaction model
   - **Decision Tree Regressor** (`ML codes/decision_tree.py`) — tuned via 3-fold expanding 6-week time-based CV (`RandomizedSearchCV`)
   - **Random Forest Regressor** (`ML codes/random_forest.py`) — `50`-tree ensemble (`max_depth=14`, `min_samples_leaf=10`)
 
@@ -48,7 +48,7 @@ Raw Data ─► 01 EDA ─► 02 Cleaning & Features ─► 03 Missing Values �
 8. **`code/08_pipeline.py`** — Splits at `Date < 2015-06-20`, computes train-only `StoreMeanSales`, drops `Date`/`Store`/`Customers`, validates integrity, and exports `data/train_ready.csv` (`804,056 × 45`) and `data/test_ready.csv` (`40,282 × 45`).
 
 ### Machine Learning Scripts (`ML codes/`)
-9. **`ML codes/linear_regression.py`** — Evaluates Train Mean baseline, full-rank Base OLS (`36` features), `Ridge`/`Lasso` sweeps, and `51`-feature full-rank Interaction OLS (`Test R² = 83.03%`).
+9. **`ML codes/linear_regression.py`** — Evaluates Train Mean baseline, Base OLS (`44` features), `Ridge`/`Lasso` regularization sweeps, and `65`-feature Interaction OLS (`Test R² = 83.03%`).
 10. **`ML codes/decision_tree.py`** — Reconstructs dates for 3-fold 6-week expanding Time-CV tuning (`RandomizedSearchCV`, `squared_error`) and exports the tuned tree (`Test R² = 82.72%`).
 11. **`ML codes/random_forest.py`** — Trains the tuned `RandomForestRegressor` (`50` trees, `max_depth=14`, `min_samples_leaf=10`), achieving **`Test R² = 84.90%` (`86.95%` accuracy)**.
 
@@ -108,8 +108,11 @@ Retail-Store-Sales-Forecasting/
 │   ├── decision_tree_metrics.csv
 │   ├── depi_roadmap_slide.png
 │   ├── linear_regression_coefficients.csv
+│   ├── linear_regression_comparison.png
 │   ├── linear_regression_diagnostics.png
 │   ├── linear_regression_metrics.csv
+│   ├── linear_regression_sales_dist.png
+│   ├── linear_regression_top_coefficients.png
 │   ├── random_forest_diagnostics.png
 │   ├── random_forest_feature_importance.csv
 │   └── random_forest_metrics.csv
