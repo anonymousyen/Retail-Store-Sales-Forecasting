@@ -3,43 +3,56 @@
 from pathlib import Path
 import pandas as pd
 
+from pipeline_loader import load_stage_data
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT_DIR / "data" / "train_cleaned.csv"
 OUTPUT_PATH = ROOT_DIR / "data" / "train_no_missing.csv"
 
 
+def transform(df: pd.DataFrame) -> pd.DataFrame:
+    """Impute missing competition and Promo2 fields using domain rules."""
+    out = df.copy()
+    out["CompetitionDistance"] = out["CompetitionDistance"].fillna(out["CompetitionDistance"].median())
+    out["CompetitionOpenSinceMonth"] = out["CompetitionOpenSinceMonth"].fillna(out["CompetitionOpenSinceMonth"].mode()[0])
+    out["CompetitionOpenSinceYear"] = out["CompetitionOpenSinceYear"].fillna(out["CompetitionOpenSinceYear"].mode()[0])
+
+    no_promo2 = out["Promo2"] == 0
+    out.loc[no_promo2, "Promo2SinceWeek"] = 0
+    out.loc[no_promo2, "Promo2SinceYear"] = 0
+    out.loc[no_promo2, "Promo2OpenWeeks"] = 0
+    out.loc[no_promo2, "PromoInterval"] = "None"
+
+    out["CompetitionOpenMonths"] = out["CompetitionOpenMonths"].fillna(out["CompetitionOpenMonths"].median())
+    assert int(out.isnull().sum().sum()) == 0, "Still has missing values!"
+    return out
+
+
+def prepare_data() -> pd.DataFrame:
+    """Load cleaned input (or compute from train.csv in memory) and impute missing values."""
+    df = load_stage_data(
+        DATA_PATH,
+        "02_data_cleaning_feature_engineering.py",
+        {"dtype": {"StateHoliday": "str"}, "low_memory": False},
+    )
+    return transform(df)
+
+
 def main():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(f"{DATA_PATH} not found - run 02_data_cleaning_feature_engineering.py first")
-
-    df = pd.read_csv(DATA_PATH, dtype={"StateHoliday": "str"}, low_memory=False)
-    print(f"Loaded shape: {df.shape}")
+    raw_input = load_stage_data(
+        DATA_PATH,
+        "02_data_cleaning_feature_engineering.py",
+        {"dtype": {"StateHoliday": "str"}, "low_memory": False},
+    )
+    print(f"Loaded shape: {raw_input.shape}")
     print("\nMissing before:")
-    print(df.isnull().sum()[df.isnull().sum() > 0])
+    print(raw_input.isnull().sum()[raw_input.isnull().sum() > 0])
 
-    # 1. CompetitionDistance: right-skewed -> median
-    df["CompetitionDistance"] = df["CompetitionDistance"].fillna(df["CompetitionDistance"].median())
+    out = transform(raw_input)
+    print(f"\nTotal missing values after: {int(out.isnull().sum().sum())}")
 
-    # 2 & 3. Competition opening month/year -> mode
-    df["CompetitionOpenSinceMonth"] = df["CompetitionOpenSinceMonth"].fillna(df["CompetitionOpenSinceMonth"].mode()[0])
-    df["CompetitionOpenSinceYear"] = df["CompetitionOpenSinceYear"].fillna(df["CompetitionOpenSinceYear"].mode()[0])
-
-    # 4. Promo2 columns: inapplicable when Promo2 == 0 -> 0 / "None"
-    no_promo2 = df["Promo2"] == 0
-    df.loc[no_promo2, "Promo2SinceWeek"] = 0
-    df.loc[no_promo2, "Promo2SinceYear"] = 0
-    df.loc[no_promo2, "Promo2OpenWeeks"] = 0
-    df.loc[no_promo2, "PromoInterval"] = "None"
-
-    # 5. CompetitionOpenMonths: right-skewed -> median
-    df["CompetitionOpenMonths"] = df["CompetitionOpenMonths"].fillna(df["CompetitionOpenMonths"].median())
-
-    remaining = int(df.isnull().sum().sum())
-    print(f"\nTotal missing values after: {remaining}")
-    assert remaining == 0, "Still has missing values!"
-
-    df.to_csv(OUTPUT_PATH, index=False)
-    print(f"Saved -> {OUTPUT_PATH} | shape: {df.shape}")
+    out.to_csv(OUTPUT_PATH, index=False)
+    print(f"Saved -> {OUTPUT_PATH} | shape: {out.shape}")
 
 
 if __name__ == "__main__":

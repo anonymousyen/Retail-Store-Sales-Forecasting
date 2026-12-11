@@ -4,10 +4,13 @@ from pathlib import Path
 import warnings
 
 import joblib
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import PowerTransformer
+
+from pipeline_loader import load_stage_data
 
 warnings.filterwarnings("ignore")
 plt.rcParams["figure.figsize"] = (15, 6)
@@ -19,21 +22,21 @@ OUTPUT_PATH = ROOT_DIR / "data" / "train_transformed.csv"
 TRANSFORMER_PATH = ROOT_DIR / "data" / "power_transformer.joblib"
 
 
-def main():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(f"{DATA_PATH} not found - run 07_categorical_features_handling.py first")
+def fit_and_transform(
+    df: pd.DataFrame, verbose: bool = False
+) -> tuple[pd.DataFrame, PowerTransformer, list[str], pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Fit Yeo-Johnson PowerTransformer on skewed continuous columns using training rows only."""
+    work_df = df.copy()
+    work_df["Date"] = pd.to_datetime(work_df["Date"])
+    if verbose:
+        print("Shape:", work_df.shape, "| Missing values:", int(work_df.isna().sum().sum()))
+    assert work_df.isna().sum().sum() == 0, "Unexpected missing values in input"
 
-    # 1. Load data
-    df = pd.read_csv(DATA_PATH, low_memory=False)
-    df["Date"] = pd.to_datetime(df["Date"])
-    print("Shape:", df.shape, "| Missing values:", int(df.isna().sum().sum()))
-    assert df.isna().sum().sum() == 0, "Unexpected missing values in input"
-
-    # 2. Split by time and choose skewed continuous columns (|skew| > 0.75 on train)
-    cutoff = df["Date"].max() - pd.Timedelta(days=VALID_DAYS - 1)
-    is_train = df["Date"] < cutoff
-    train = df[is_train]
-    print(f"Cutoff: {cutoff.date()} | train rows: {is_train.sum():,} | val rows: {(~is_train).sum():,}")
+    cutoff = work_df["Date"].max() - pd.Timedelta(days=VALID_DAYS - 1)
+    is_train = work_df["Date"] < cutoff
+    train = work_df[is_train]
+    if verbose:
+        print(f"Cutoff: {cutoff.date()} | train rows: {is_train.sum():,} | val rows: {(~is_train).sum():,}")
 
     exclude = [
         "Sales", "Store", "Year", "Month", "Day", "WeekOfYear", "Quarter",
@@ -45,28 +48,51 @@ def main():
 
     skew = train[candidates].skew()
     skewed = skew[skew.abs() > 0.75].index.tolist()
-    print("\nSkewness (train):")
-    print(skew.round(3).to_string())
-    print("\nColumns to transform:", skewed)
+    if verbose:
+        print("\nSkewness (train):")
+        print(skew.round(3).to_string())
+        print("\nColumns to transform:", skewed)
 
-    # 3. Fit Yeo-Johnson PowerTransformer on training rows only, then transform all rows
     pt = PowerTransformer(method="yeo-johnson", standardize=True).fit(train[skewed])
-    out = df.copy()
-    out[skewed] = pt.transform(df[skewed])
+    out = work_df.copy()
+    out[skewed] = pt.transform(work_df[skewed])
 
-    print("\nLambda learned from train:")
-    print(pd.Series(pt.lambdas_, index=skewed).round(3).to_string())
+    if verbose:
+        print("\nLambda learned from train:")
+        print(pd.Series(pt.lambdas_, index=skewed).round(3).to_string())
 
-    # 4. Validate skew reduction and before/after plots
     tr = out[is_train]
     result = pd.DataFrame({"skew before": train[skewed].skew(), "skew after": tr[skewed].skew()})
-    print("\nSkew comparison:")
-    print(result.round(3).to_string())
+    if verbose:
+        print("\nSkew comparison:")
+        print(result.round(3).to_string())
 
-    assert out.shape == df.shape and list(out.columns) == list(df.columns), "shape/columns changed"
-    assert out.drop(columns=skewed).equals(df.drop(columns=skewed)), "untouched column changed"
+    assert out.shape == work_df.shape and list(out.columns) == list(work_df.columns), "shape/columns changed"
+    assert out.drop(columns=skewed).equals(work_df.drop(columns=skewed)), "untouched column changed"
     assert np.isfinite(out[skewed]).all().all(), "NaN / inf found"
     assert (result["skew after"].abs() < result["skew before"].abs()).all(), "skew did not drop"
+
+    return out, pt, skewed, train, tr
+
+
+def prepare_data() -> pd.DataFrame:
+    """Load categorical output (or build upstream steps in memory) and transform skewed columns."""
+    df = load_stage_data(
+        DATA_PATH,
+        "07_categorical_features_handling.py",
+        {"low_memory": False},
+    )
+    out, *_ = fit_and_transform(df, verbose=False)
+    return out
+
+
+def main():
+    df = load_stage_data(
+        DATA_PATH,
+        "07_categorical_features_handling.py",
+        {"low_memory": False},
+    )
+    out, pt, skewed, train, tr = fit_and_transform(df, verbose=True)
 
     fig, axes = plt.subplots(2, len(skewed), figsize=(4 * len(skewed), 6))
     for j, c in enumerate(skewed):
@@ -75,9 +101,10 @@ def main():
         axes[1, j].hist(tr[c], bins=60, color="seagreen")
         axes[1, j].set_title("after")
     plt.tight_layout()
-    plt.show()
+    if "agg" not in matplotlib.get_backend().lower():
+        plt.show()
+    plt.close(fig)
 
-    # 5. Save and verify
     out.to_csv(OUTPUT_PATH, index=False)
     joblib.dump(pt, TRANSFORMER_PATH)
 

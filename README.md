@@ -64,15 +64,9 @@ python "ML codes/decision_tree.py"
 python "ML codes/random_forest.py"
 ```
 
-To rebuild the dataset from raw `data/train.csv`:
+To run any preprocessing script standalone (each computes earlier steps in memory from `data/train.csv` if intermediate CSVs aren't on disk) or rebuild the final ready CSVs:
 
 ```bash
-python code/02_data_cleaning_feature_engineering.py
-python code/03_missing_values_handling.py
-python code/04_outliers_handling.py
-python code/05_numerical_feature_scaling.py
-python code/07_categorical_features_handling.py
-python code/06_numerical_feature_transformation.py
 python code/08_pipeline.py
 ```
 
@@ -90,7 +84,8 @@ Retail-Store-Sales-Forecasting/
 │   ├── 05_numerical_feature_scaling.py
 │   ├── 06_numerical_feature_transformation.py
 │   ├── 07_categorical_features_handling.py
-│   └── 08_pipeline.py
+│   ├── 08_pipeline.py
+│   └── pipeline_loader.py
 ├── ML codes/
 │   ├── decision_tree.py
 │   ├── linear_regression.py

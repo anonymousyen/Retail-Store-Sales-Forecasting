@@ -5,6 +5,8 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
+from pipeline_loader import load_stage_data
+
 VALID_DAYS = 42
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT_DIR / "data" / "train_transformed.csv"
@@ -13,11 +15,12 @@ TEST_OUT = ROOT_DIR / "data" / "test_ready.csv"
 
 
 def main():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(f"{DATA_PATH} not found - run 06_numerical_feature_transformation.py first")
-
-    # 1. Load transformed dataset
-    df = pd.read_csv(DATA_PATH, low_memory=False)
+    # Load transformed dataset if present on disk, or compute upstream steps in memory from train.csv
+    df = load_stage_data(
+        DATA_PATH,
+        "06_numerical_feature_transformation.py",
+        {"low_memory": False},
+    )
     df["Date"] = pd.to_datetime(df["Date"])
     print(f"Loaded shape: {df.shape} | Date range: {df['Date'].min().date()} -> {df['Date'].max().date()}")
 
