@@ -1,4 +1,3 @@
-Model,RMSE,MAE,R2,R2_pct,MAPE_pct,Accuracy_pct,RMSPE_pct,Within_20pct
-Baseline (mean),3054.768,2252.96,-0.0001,-0.01,38.55,61.45,58.29,37.85
-Linear Regression,1352.8,980.599,0.8039,80.39,16.2,83.8,24.52,73.33
-Linear Regression + interactions,1258.34,898.076,0.8303,83.03,14.95,85.05,23.22,77.02
+,RMSE,MAE,R2,R2_pct
+Train,1468.966,1046.855,0.7764,77.64
+Test,1352.8,980.599,0.8039,80.39
