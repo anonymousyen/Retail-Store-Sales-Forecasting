@@ -1,5 +1,6 @@
-# ── Data files (too large for GitHub) ───────────────────────────────────────
-data/*.zip
+# ── Data files & local archives ────────────────────────────────────────────────
+*.rar
+*.zip
 data/train.csv
 data/train_cleaned.csv
 data/train_no_missing.csv
